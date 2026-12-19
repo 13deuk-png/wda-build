@@ -1,0 +1,31 @@
+name: build-wda
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: appium/WebDriverAgent
+          ref: master
+          path: wda
+      - name: Build WebDriverAgentRunner (unsigned, device)
+        working-directory: wda
+        run: |
+          xcodebuild build-for-testing \
+            -project WebDriverAgent.xcodeproj \
+            -scheme WebDriverAgentRunner \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath ../dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Package ipa
+        run: |
+          APP=$(find dd/Build/Products -name 'WebDriverAgentRunner-Runner.app' -maxdepth 3 | head -1)
+          echo "app: $APP"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qr WebDriverAgentRunner-Runner.ipa Payload
+          shasum -a 256 WebDriverAgentRunner-Runner.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wda-ipa
+          path: WebDriverAgentRunner-Runner.ipa
