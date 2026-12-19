@@ -23,6 +23,8 @@ jobs:
           APP=$(find dd/Build/Products -name 'WebDriverAgentRunner-Runner.app' -maxdepth 3 | head -1)
           echo "app: $APP"
           mkdir -p Payload && cp -R "$APP" Payload/
+          find Payload -name "*.dSYM" -prune -exec rm -rf {} +
+          rm -rf Payload/*/Frameworks/Testing.framework
           zip -qr WebDriverAgentRunner-Runner.ipa Payload
           shasum -a 256 WebDriverAgentRunner-Runner.ipa
       - uses: actions/upload-artifact@v4
